@@ -8,6 +8,9 @@ It is [Noto Color Emoji](https://github.com/googlefonts/noto-emoji) with the
 size and width adjusted; the artwork is unchanged. It matches the default
 variant (`PlemoCJK SC` / `TC` / `JP` / `KR`), not `Term` or `Natural`.
 
+Text-style sequences (a character followed by U+FE0E) are drawn with the same
+colour glyph, so that they keep the same width instead of going to a system font.
+
 The version follows the Emoji version it covers: `v18.0.0` is Emoji 18.0, and
 the last number counts our own releases.
 

@@ -22,6 +22,8 @@ applied to all emoji:
   - glyf is left alone; the layer glyphs are only reached through COLR.
     Their hmtx must stay as is: FreeType places an outline by its lsb, so
     changing it moves each layer separately.
+  - cmap format 14 gets VS15 (U+FE0E) entries next to the VS16 ones, so
+    text-presentation sequences stay in this font too.
 
 Usage:
     python3 emoji/build_emoji.py                     # fetch (if needed) + build
@@ -261,6 +263,18 @@ def transform_svg(font: TTFont, t: Transform) -> None:
         doc.data = ET.tostring(root, encoding="unicode")
 
 
+def add_text_selector(font: TTFont) -> None:
+    """Accept VS15 (U+FE0E) wherever the source accepts VS16.
+
+    There is no text-style glyph to offer, so the sequence maps to the same
+    colour glyph. Without the entry, browsers skip this font for "X U+FE0E"
+    and take a system font with another width.
+    """
+    for table in font["cmap"].tables:
+        if table.format == 14:
+            table.uvsDict[0xFE0E] = [(base, None) for base, _ in table.uvsDict[0xFE0F]]
+
+
 def emoji_glyphs(font: TTFont) -> set[str]:
     """Glyphs whose advance becomes the full width: COLR base glyphs + cmap."""
     bases = {r.BaseGlyph for r in font["COLR"].table.BaseGlyphList.BaseGlyphPaintRecord}
@@ -335,6 +349,7 @@ def build(s: Settings) -> Path:
     based_on = source_version(font)
     transform_colr(font, t)
     transform_svg(font, t)
+    add_text_selector(font)
     set_metrics(font, s)
     set_names(font, s, t, based_on)
     s.output.parent.mkdir(parents=True, exist_ok=True)

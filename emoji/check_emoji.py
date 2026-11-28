@@ -2,7 +2,8 @@
 """Check a built PlemoCJK Emoji font against its Noto source.
 
 Checks:
-1. cmap, GSUB, CPAL, glyph order and glyf are unchanged
+1. cmap, GSUB, CPAL, glyph order and glyf are unchanged; VS15 is accepted
+   for the same characters as VS16
 2. Emoji advances are the PlemoCJK full width (or 0); every other glyph keeps
    its source hmtx (a changed lsb moves COLR layers apart under FreeType)
 3. Every COLR root paint is the expected PaintTransform over the source paint,
@@ -45,6 +46,15 @@ def check(path: Path, s: be.Settings) -> list[str]:
     for tag in ("GSUB", "CPAL", "glyf"):
         if out.getTableData(tag) != src.getTableData(tag):
             errors.append(f"{tag} differs from the source")
+
+    uvs = [t.uvsDict for t in out["cmap"].tables if t.format == 14]
+    src_uvs = [t.uvsDict for t in src["cmap"].tables if t.format == 14]
+    if not uvs or any(sorted(u[0xFE0F]) != sorted(v[0xFE0F]) for u, v in zip(uvs, src_uvs)):
+        errors.append("VS16 sequences differ from the source")
+    elif any(
+        sorted(u.get(0xFE0E, [])) != [(b, None) for b, _ in sorted(u[0xFE0F])] for u in uvs
+    ):
+        errors.append("VS15 sequences do not match the VS16 ones")
 
     # 2. hmtx
     emoji = be.emoji_glyphs(src)
