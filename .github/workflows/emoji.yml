@@ -11,12 +11,14 @@ on:
       - "emoji/**"
       - "build.ini"
       - "sources.lock"
+      - "subset_webfont.py"
       - ".github/workflows/emoji.yml"
   pull_request:
     paths:
       - "emoji/**"
       - "build.ini"
       - "sources.lock"
+      - "subset_webfont.py"
       - ".github/workflows/emoji.yml"
   workflow_dispatch:
 
@@ -32,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write  # npm trusted publishing
     steps:
       - uses: actions/checkout@v5
 
@@ -39,7 +42,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install "fonttools==4.63.0"
+      # brotli: WOFF2. lxml: subsetting the SVG table
+      - run: pip install "fonttools==4.63.0" brotli lxml
 
       - name: Read version
         id: version
@@ -72,6 +76,17 @@ jobs:
       - name: Check
         run: python3 emoji/check_emoji.py
 
+      - name: Build webfont (npm package)
+        run: python3 emoji/webfont_emoji.py build/npm
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-emoji
+          path: build/npm/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
       - name: Package
         id: package
         env:
@@ -101,3 +116,23 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" "${{ steps.package.outputs.zip }}" \
             --title "PlemoCJK Emoji ${VERSION}" --latest=false \
             --notes "Colour emoji sized to the PlemoCJK cell. See README.md in the archive."
+
+      # trusted publishing needs npm >= 11.5.1
+      - uses: actions/setup-node@v5
+        if: startsWith(github.ref, 'refs/tags/emoji-v')
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/emoji-v')
+        run: |
+          npm install -g npm@latest
+          cd build/npm/plemocjk-emoji
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "${name}@${version}" version >/dev/null 2>&1; then
+            echo "skip ${name}@${version}: already published"
+          else
+            npm publish --access public
+          fi

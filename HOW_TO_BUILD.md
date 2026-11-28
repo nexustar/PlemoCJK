@@ -156,6 +156,10 @@ package per region (`plemocjk-sc`, `plemocjk-term-sc`, ...). Each ships
 `webfont_css.mjs` as its `bin`: `npx plemocjk-sc Regular Bold` prints one
 stylesheet for the chosen styles, interleaved like the default one.
 
+The emoji font has its own script: `python3 emoji/webfont_emoji.py` (needs
+`lxml` too) writes the `plemocjk-emoji` package to `build/npm/`, published by
+`emoji.yml` on `emoji-v` tags.
+
 Webfonts ship only on npm. On `v`-prefixed tags the Action converts each
 variant on its own runner, builds the packages and publishes them with npm
 trusted publishing (full builds only). Each package on npmjs.com must list

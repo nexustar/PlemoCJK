@@ -18,9 +18,16 @@ CSS:
 ```css
 @font-face {
   font-family: "PlemoCJK Emoji";
-  src: url("PlemoCJKEmoji-Regular.ttf") format("truetype");
+  src: url("PlemoCJK-Emoji-Regular.ttf") format("truetype");
 }
 code, pre { font-family: "PlemoCJK SC", "PlemoCJK Emoji", monospace; }
+```
+
+Or as a webfont from npm (`plemocjk-emoji`), cut into slices so that a page
+downloads only the emoji it shows:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/plemocjk-emoji@18.0.0/PlemoCJK-Emoji.css">
 ```
 
 VS Code (`settings.json`):

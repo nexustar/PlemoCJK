@@ -104,7 +104,7 @@ def load_settings() -> Settings:
         version=e.get("EMOJI_VERSION"),
         family=family,
         source=source_dir / e.get("EMOJI_SOURCE_FONT"),
-        output=build_dir / "emoji" / f"{family.replace(' ', '')}-Regular.ttf",
+        output=build_dir / "emoji" / f"{family.replace(' ', '-')}-Regular.ttf",
         square=e.getfloat("EMOJI_SQUARE"),
         sentinels=tuple(
             int(x, 0) for x in e.get("EMOJI_SENTINELS", "").split(",") if x.strip()
