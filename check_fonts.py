@@ -11,6 +11,8 @@ Checks:
 5. Whether glyf is shared as a single block inside TTC
 6. Whether test sentences in Chinese / Japanese / Korean produce no .notdef
 7. Metadata (meta / OS/2 code page / fsSelection / hdmx / name)
+8. Codepoints left to the emoji font (EXCLUDE_CODEPOINTS /
+   EMOJI_FALLBACK_CODEPOINTS) are absent
 
 Usage:
     python3 check_fonts.py                       # auto-detect build/
@@ -181,6 +183,24 @@ def check_hangul(fonts: dict[str, TTFont], config: plemocjk_config.Config) -> li
             )
         if len(widths) > 1:
             errors.append(f"{region}: hangul syllables have mixed widths {widths}")
+    return errors
+
+
+def check_emoji_fallback(
+    fonts: dict[str, TTFont], config: plemocjk_config.Config
+) -> list[str]:
+    """Codepoints meant for a fallback emoji font must not be in PlemoCJK."""
+    errors = []
+    wanted = config.exclude_codepoints | config.emoji_fallback_codepoints
+    log("--- codepoints left to the emoji font ---")
+    for region, font in fonts.items():
+        present = sorted(wanted & set(font.getBestCmap()))
+        if present:
+            listed = ", ".join(f"U+{c:04X}" for c in present)
+            log(f"  {region}: present {listed}")
+            errors.append(f"{region}: has codepoints left to the emoji font: {listed}")
+        else:
+            log(f"  {region}: none of {len(wanted)} present")
     return errors
 
 
@@ -557,6 +577,7 @@ def main() -> int:
             errors += check_hangul(fonts, config)
             errors += check_notdef(fonts)
             if not args.prepared:
+                errors += check_emoji_fallback(fonts, config)
                 fname = font_paths[(next(iter(fonts)), main_style)].stem
                 parts = fname.removeprefix(config.font_name + "-").split("-")
                 variant_tag = "".join(parts[:-1])

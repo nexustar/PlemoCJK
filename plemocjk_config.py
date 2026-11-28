@@ -215,6 +215,7 @@ class Config:
     prepared_font: str
     regions: dict[str, Region]
     exclude_codepoints: set[int]
+    emoji_fallback_codepoints: set[int]
     alias_compat_ideographs: bool
     gsub_keep_features: list[str]
     hangul_ranges: list[tuple[int, int]]
@@ -326,6 +327,11 @@ def load(root: Path | None = None) -> Config:
         regions=regions,
         exclude_codepoints=set(
             parse_int_list(settings.get("regions", "EXCLUDE_CODEPOINTS", fallback=""))
+        ),
+        emoji_fallback_codepoints=set(
+            parse_int_list(
+                settings.get("regions", "EMOJI_FALLBACK_CODEPOINTS", fallback="")
+            )
         ),
         alias_compat_ideographs=settings.getboolean(
             "regions", "ALIAS_COMPAT_IDEOGRAPHS", fallback=True

@@ -23,6 +23,11 @@ JP_FONT = settings.get("DEFAULT", "JP_FONT")
 # PlemoCJK: per-region CJK input font built by prepare_cjk.py, used with --region
 PREPARED_FONT = settings.get("regions", "PREPARED_FONT")
 HALF_WIDTH_HANGUL_RANGES = settings.get("regions", "HALF_WIDTH_HANGUL_RANGES")
+EMOJI_FALLBACK_CODEPOINTS = [
+    int(x, 0)
+    for x in settings.get("regions", "EMOJI_FALLBACK_CODEPOINTS", fallback="").split(",")
+    if x.strip()
+]
 ENG_FONT = settings.get("DEFAULT", "ENG_FONT")
 HACK_FONT = settings.get("DEFAULT", "HACK_FONT")
 SOURCE_FONTS_DIR = settings.get("DEFAULT", "SOURCE_FONTS_DIR")
@@ -1389,6 +1394,13 @@ def merge_hack(jp_font, eng_font, style):
     for glyph in hack_font.glyphs():
         if glyph.unicode != -1 and glyph.unicode not in other_unicodes:
             glyph.clear()
+    # PlemoCJK: leave emoji-presentation characters to the emoji font, as
+    # upstream does for U+274C. Hack's text forms are one column wide, but
+    # these are wide characters, and with a fallback emoji font listed after
+    # PlemoCJK they would never reach it.
+    for cp in EMOJI_FALLBACK_CODEPOINTS:
+        for g in hack_font.selection.select(("unicode", None), cp).byGlyphs:
+            g.clear()
     hack_font.em = EM_ASCENT + EM_DESCENT
     # 既に英語フォント側に存在する場合はhackグリフは削除する
     for glyph in eng_font.glyphs():
