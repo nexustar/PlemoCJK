@@ -60,6 +60,18 @@ ExtraLight、Light、Regular、Text（450）、Medium、SemiBold、Bold，均有
 只想自托管部分样式时，`npx plemocjk-sc Regular Bold > PlemoCJK-SC-subset.css` 会输出
 只含这些样式的 CSS，排列方式与默认 CSS 相同，便于压缩。把它放在包内 `SC/` 目录副本的旁边即可。
 
+## Emoji
+
+PlemoCJK 本身不含 emoji。**PlemoCJK Emoji** 是与它配套的彩色 emoji 字体（基于 Noto
+Color Emoji），emoji 的宽度与 PlemoCJK 的全角字符相同，混排时保持对齐。它与 `default`
+变体搭配，用 `emoji-v*` tag 单独发布。把它放在 PlemoCJK 后面即可：
+
+```css
+font-family: "PlemoCJK SC", "PlemoCJK Emoji", monospace;
+```
+
+详见 [emoji/README.md](emoji/README.md)。
+
 ## 构建
 
 ```bash
@@ -85,6 +97,9 @@ python3 check_fonts.py --variant default --ttc build/ttc/PlemoCJK-Regular.ttc
 
 # 5. 打包
 ./release.sh
+
+# Emoji 字体（下载 Noto Color Emoji，只需要 fontTools）
+python3 emoji/build_emoji.py && python3 emoji/check_emoji.py
 ```
 
 网页字体生成和 `make.sh` 的环境变量等细节见 [HOW_TO_BUILD.md](./HOW_TO_BUILD.md)。

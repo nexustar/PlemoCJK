@@ -22,3 +22,5 @@ __pycache__/
 *.pyc
 # subset_webfont.py が Google Fonts CSS から取得した切片定義のキャッシュ
 .webfont_cache/
+# Noto Color Emoji source, fetched by emoji/build_emoji.py
+source/notocoloremoji/

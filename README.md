@@ -64,6 +64,20 @@ To vendor only some styles, `npx plemocjk-sc Regular Bold > PlemoCJK-SC-subset.c
 prints one stylesheet for them, laid out like the default one so it compresses
 well. Put it next to a copy of the package's `SC/` directory.
 
+## Emoji
+
+PlemoCJK has no emoji of its own. **PlemoCJK Emoji** is a companion colour
+emoji font (based on Noto Color Emoji) whose emoji are exactly as wide as
+PlemoCJK's full-width characters, so text with emoji stays aligned. It goes
+with the `default` variant and is released separately under the `emoji-v*`
+tags. List it after PlemoCJK:
+
+```css
+font-family: "PlemoCJK SC", "PlemoCJK Emoji", monospace;
+```
+
+See [emoji/README.md](emoji/README.md) for details.
+
 ## Building
 
 ```bash
@@ -89,6 +103,9 @@ python3 check_fonts.py --variant default --ttc build/ttc/PlemoCJK-Regular.ttc
 
 # 5. Package
 ./release.sh
+
+# Emoji font (fetches Noto Color Emoji, needs fontTools only)
+python3 emoji/build_emoji.py && python3 emoji/check_emoji.py
 ```
 
 See [HOW_TO_BUILD.md](./HOW_TO_BUILD.md) for details, including webfonts and

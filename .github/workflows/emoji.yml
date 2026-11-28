@@ -1,0 +1,103 @@
+name: Build PlemoCJK Emoji
+
+# Separate from build.yml: the emoji font only needs fontTools and is released
+# on its own tag (emoji-vX.Y.Z), which the main workflow's "v*" never matches.
+on:
+  push:
+    branches: [main]
+    tags: ["emoji-v*"]
+    # Not evaluated for tag pushes, so every emoji-v* tag builds
+    paths:
+      - "emoji/**"
+      - "build.ini"
+      - "sources.lock"
+      - ".github/workflows/emoji.yml"
+  pull_request:
+    paths:
+      - "emoji/**"
+      - "build.ini"
+      - "sources.lock"
+      - ".github/workflows/emoji.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  emoji:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - run: pip install "fonttools==4.63.0"
+
+      - name: Read version
+        id: version
+        run: |
+          version="$(python3 -c "
+          import configparser
+          c = configparser.ConfigParser(); c.read('build.ini', encoding='utf-8')
+          print(c['emoji']['EMOJI_VERSION'])")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag matches EMOJI_VERSION
+        if: startsWith(github.ref, 'refs/tags/emoji-v')
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "emoji-${VERSION}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match EMOJI_VERSION ${VERSION} in build.ini"
+            exit 1
+          fi
+
+      - name: Cache Noto Color Emoji
+        uses: actions/cache@v5
+        with:
+          path: source/notocoloremoji
+          key: emoji-source-${{ hashFiles('sources.lock') }}
+
+      - name: Build
+        run: python3 emoji/build_emoji.py
+
+      - name: Check
+        run: python3 emoji/check_emoji.py
+
+      - name: Package
+        id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          name="PlemoCJK-Emoji_${VERSION}"
+          mkdir -p "build/release/${name}"
+          cp build/emoji/*.ttf emoji/OFL.txt emoji/README.md "build/release/${name}/"
+          (cd build/release && zip -r -9 "${name}.zip" "${name}")
+          echo "zip=build/release/${name}.zip" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PlemoCJK-Emoji-release
+          path: ${{ steps.package.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      # --latest=false keeps the main font's release as "Latest"
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/emoji-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.package.outputs.zip }}" \
+            --title "PlemoCJK Emoji ${VERSION}" --latest=false \
+            --notes "Colour emoji sized to the PlemoCJK cell. See README.md in the archive."

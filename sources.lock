@@ -43,5 +43,12 @@
     "sha256": "136363a1fa695df192fe05a6b6527ae61dbae8ccc311920e5fe96cb4f73a0ea7",
     "path": "source/ibm-plex-sans-sc-sources.zip",
     "master": "sources/masters/IBM Plex Sans SC.glyphs"
+  },
+  "emoji_source": {
+    "repo": "google/fonts",
+    "commit": "142c8963e7606b510c93a644c82a4c4cdeae6ef9",
+    "url": "https://raw.githubusercontent.com/google/fonts/142c8963e7606b510c93a644c82a4c4cdeae6ef9/ofl/notocoloremoji/NotoColorEmoji-Regular.ttf",
+    "sha256": "4d82a18d8d95f60ba883ce242bbadbf84a576e987745dd7ba38d71c67cff2d73",
+    "path": "source/notocoloremoji/NotoColorEmoji-Regular.ttf"
   }
 }
