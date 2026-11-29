@@ -51,7 +51,7 @@ FORMATS = (
 )
 TAGS = set(range(0xE0020, 0xE0080))  # subdivision flags: U+1F3F4 + tags
 BLACK_FLAG = 0x1F3F4
-VS16 = 0xFE0F
+MAX_NEIGHBOUR_DISTANCE = 16
 
 
 def load_ranges() -> list[str]:
@@ -66,24 +66,36 @@ def load_ranges() -> list[str]:
     return ranges
 
 
+def is_private_use(cp: int) -> bool:
+    return 0xE000 <= cp <= 0xF8FF or cp >= 0xF0000
+
+
 def plan_slices(points: set[int], ranges: list[str]) -> list[set[int]]:
-    """Google's slices as they are, plus what Google leaves out of POINTS.
+    """Google's slices as they are, plus the emoji Google leaves out of POINTS.
 
     The ranges are not limited to the cmap: they list U+FE0F, which the font
     handles in its variation sequence table rather than the cmap. The
     subsetter needs it to keep those sequences.
 
-    Tag characters go wherever the black flag is. Anything else left over
-    (space, legacy private-use aliases, ...) forms one slice placed first.
+    Tag characters go wherever the black flag is. An emoji in no Google slice
+    joins the slice of the nearest codepoint (U+1F46A, next to the other
+    people). The space and the legacy private-use aliases stay out of the
+    webfont, as on Google Fonts: the first font in a list that has U+0020
+    sets the line metrics, and that must not be the emoji font.
     """
     slices = [parse_codepoints(r) for r in ranges]
     for group in slices:
         if BLACK_FLAG in group:
             group |= TAGS & points
-    rest = points - set().union(*slices)
-    if rest:
-        rest.add(VS16)  # as in Google's slices, for the sequences of these
-    return [s for s in [rest] + slices if s & points]
+    covered = set().union(*slices)
+    for cp in sorted(points - covered):
+        if cp == 0x20 or is_private_use(cp):
+            continue
+        nearest = min(covered - TAGS, key=lambda other: abs(other - cp))
+        if abs(nearest - cp) > MAX_NEIGHBOUR_DISTANCE:
+            raise SystemExit(f"U+{cp:04X} is in no slice and has no neighbour to join")
+        next(group for group in slices if nearest in group).add(cp)
+    return [s for s in slices if s & points]
 
 
 def subset_slice(job: tuple[Path, Path, list[int], list[str]]) -> tuple[str, set[str]]:
@@ -165,10 +177,11 @@ def build(s: be.Settings, out_dir: Path) -> Path:
     version = s.version.removeprefix("v")
     with TTFont(source) as font:
         points = set(font.getBestCmap())
-        wanted = be.emoji_glyphs(font)
+        wanted = {r.BaseGlyph for r in font["COLR"].table.BaseGlyphList.BaseGlyphPaintRecord}
     slices = plan_slices(points, load_ranges())
-    if not points <= set().union(*slices):
-        raise SystemExit("slices do not cover the cmap")
+    uncovered = {cp for cp in points - set().union(*slices) if cp != 0x20 and not is_private_use(cp)}
+    if uncovered:
+        raise SystemExit(f"slices do not cover {format_codepoints(uncovered)}")
 
     pkg = out_dir / PACKAGE
     if pkg.exists():
